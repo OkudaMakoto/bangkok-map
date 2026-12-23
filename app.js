@@ -10,7 +10,7 @@ const ICONS = [
   'M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z',
 ];
 // 種類ごとの絵。一覧・詳細・絞り込み・地図の印で共通に使う
-const EMOJI = { 'タイ料理': '🌶️', '麺': '🍜', '中華': '🥟', '寿司・和食': '🍣', '焼肉・鍋': '🍲', '洋食': '🍝', 'インド・その他': '🥘', 'カフェ・甘味': '🍡', '屋台・食堂': '🍚', 'バー': '🍸', '寺院': '🙏', '市場・夜市': '🏮', '公園': '🌳', '水族館': '🐟', '温泉': '♨️', 'テーマパーク': '🎡', '街歩き': '🚶', '美術館': '🖼️', 'アニメ・玩具': '🧸', '古着': '👕', 'ファッション': '👗', 'バッグ': '👜', '腕時計': '⌚', 'スポーツ用品': '👟', '眼鏡': '👓', '書店': '📚', 'カラオケ': '🎤', '百貨店': '🏬', '食品': '🛒', 'ホテル': '🏨' };
+const EMOJI = { 'タイ料理': '🌶️', '麺': '🍜', '中華': '🥟', '寿司・和食': '🍣', '焼肉・鍋': '🍲', '洋食': '🍝', 'インド・その他': '🥘', 'カフェ・甘味': '🍡', '屋台・食堂': '🍚', 'バー': '🍸', '寺院': '🙏', '市場・夜市': '🏮', '公園': '🌳', '水族館': '🐟', '温泉': '♨️', 'テーマパーク': '🎡', '街歩き': '🚶', '美術館': '🖼️', 'ワイナリー': '🍇', 'ウォーターパーク': '🌊', 'アニメ・玩具': '🧸', '古着': '👕', 'ファッション': '👗', 'バッグ': '👜', '腕時計': '⌚', 'スポーツ用品': '👟', '眼鏡': '👓', '書店': '📚', 'カラオケ': '🎤', '百貨店': '🏬', '食品': '🛒', 'ホテル': '🏨' };
 const PRICES = ['200未満', '200〜600', '600〜2,000', '2,000以上'];
 const emoji = v => EMOJI[v] ? `<i class="e" aria-hidden="true">${EMOJI[v]}</i>` : '';
 const baht = v => `<b class="b" aria-hidden="true">${'฿'.repeat(PRICES.indexOf(v) + 1)}<i>${'฿'.repeat(3 - PRICES.indexOf(v))}</i></b>`;
@@ -252,7 +252,7 @@ $('dlgX').onclick = $('show').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 $('reset').onclick = () => { $('word').value = ''; leave(); build(); render(true); };
 
-fetch('places.json?v=9e792034').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+fetch('places.json?v=3b5ac536').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   places = d; build(); render();
   $('credits').innerHTML = places.filter(p => p.img).map(p => `<li>${esc(p.name)}：${credit(p)}</li>`).join('');
   startMap().catch(e => { console.warn(e); say('地図を表示できませんでした。一覧はそのまま使えます。'); });
