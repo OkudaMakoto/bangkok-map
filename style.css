@@ -88,3 +88,6 @@ body:has(#sheet.full) #near{display:none}
 #msg{left:420px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.jp i{width:20px;height:20px;border-radius:50%;border:1px solid #c4c9cd;background:radial-gradient(#c5221f 42%,#fff 46%)}
+.no{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:color-mix(in srgb,var(--c) 11%,#fff);color:var(--c);font-size:12px}
+.no svg{width:34px;height:34px}#hero.no{height:150px;font-size:14px;background:color-mix(in srgb,var(--c) 11%,#fff)}#back{color:var(--ink)}
