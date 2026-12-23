@@ -103,6 +103,8 @@ async function startMap() {
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-left');
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  // 背景地図の素材にない施設の絵（料金所など）は、透明な画像で補う。施設の名前はそのまま出る
+  map.on('styleimagemissing', e => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   map.on('load', () => {
     places.forEach(p => { if (!map.hasImage(pinId(p))) map.addImage(pinId(p), pinImage(COLORS[CATS.indexOf(p.cat)], EMOJI[p.genre] || '📍'), { pixelRatio: 2 }); });
     map.addSource('p', { type: 'geojson', data: geo([]), cluster: true, clusterRadius: 34, clusterMaxZoom: 14 });
@@ -250,7 +252,7 @@ $('dlgX').onclick = $('show').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 $('reset').onclick = () => { $('word').value = ''; leave(); build(); render(true); };
 
-fetch('places.json?v=9afa3459').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+fetch('places.json?v=5f2d0579').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   places = d; build(); render();
   $('credits').innerHTML = places.filter(p => p.img).map(p => `<li>${esc(p.name)}：${credit(p)}</li>`).join('');
   startMap().catch(e => { console.warn(e); say('地図を表示できませんでした。一覧はそのまま使えます。'); });
