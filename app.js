@@ -252,7 +252,7 @@ $('dlgX').onclick = $('show').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 $('reset').onclick = () => { $('word').value = ''; leave(); build(); render(true); };
 
-fetch('places.json?v=62746dbc').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+fetch('places.json?v=5dac8aaf').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   places = d; build(); render();
   $('credits').innerHTML = places.filter(p => p.img).map(p => `<li>${esc(p.name)}：${credit(p)}</li>`).join('');
   startMap().catch(e => { console.warn(e); say('地図を表示できませんでした。一覧はそのまま使えます。'); });
