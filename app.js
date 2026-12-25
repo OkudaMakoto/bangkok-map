@@ -17,11 +17,13 @@ const baht = v => `<b class="b" aria-hidden="true">${'฿'.repeat(PRICES.indexOf
 // 絞り込みの項目。同じ項目の中は「どれか」、項目どうしは「すべて」に合うものを出す
 const GROUPS = [
   { key: 'area', title: 'エリア', of: p => [p.area], order: ['市内', '近郊', '遠出'], init: ['市内'] },
-  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '日本語対応'] },
+  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.famous ? ['有名店'] : []), ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '有名店', '日本語対応'] },
   { key: 'price', title: '価格（1人あたり・バーツ）', of: p => p.price ? [p.price] : [], order: PRICES },
   { key: 'food', title: '飲食のジャンル', of: p => p.cat === '飲食' ? [p.genre] : [], order: ['タイ料理', '麺', '中華', '寿司・和食', '焼肉・鍋', '洋食', 'インド・その他', 'カフェ・甘味', '屋台・食堂', 'バー'] },
   { key: 'sight', title: '観光・買い物の種類', of: p => ['観光', '買い物'].includes(p.cat) ? [p.genre] : [], order: [] },
 ];
+// 上のボタンで選ぶ印。両方を選ぶと、両方に合う店を出す
+const TAGS = [['line', '🚇', 'MRT チャトゥチャック〜ラプラオ沿線'], ['mild', '🙂', '辛さ控えめ']];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -162,13 +164,14 @@ const facts = p => [
 ].filter(Boolean).join('');
 const tiles = p => [
   [emoji(p.genre), p.genre], p.price && [baht(p.price), p.price], [svg(PIN), p.area], here && [svg(WALK), dist(km(here, p))],
-  p.japan && ['<i class="hi"></i>', '日本にもある'], p.jp && ['<b>あ</b>', '日本語対応'],
+  p.japan && ['<i class="hi"></i>', '日本にもある'], p.jp && ['<b>あ</b>', '日本語対応'], p.famous && ['👍', '有名店'], p.mild && ['🙂', '辛さ控えめ'],
 ].filter(Boolean).map(([i, t]) => `<li><span aria-hidden="true">${i}</span>${esc(t)}</li>`).join('');
 const credit = p => `${link(p.img.url, p.img.by)}、${link(p.img.licUrl, p.img.lic)}（切り抜き・縮小）`;
 
 function build() {
   $('chips').innerHTML = `<button class="chip" id="filter" type="button">${svg('M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z')}<span></span></button>`
     + `<label class="chip jp"><input type="checkbox" name="jp" value="日本にもある"><i aria-hidden="true"></i>日本にもある</label>`
+    + TAGS.map(([k, i, t]) => `<label class="chip"><input type="checkbox" name="tag" value="${k}"><i class="e" aria-hidden="true">${i}</i>${t}</label>`).join('')
     + CATS.map((c, i) => `<label class="chip c${i}"><input type="checkbox" name="cat" value="${c}">${svg(ICONS[i])}${c}</label>`).join('');
   $('groups').innerHTML = GROUPS.map(g => {
     const n = new Map();
@@ -180,9 +183,9 @@ function build() {
 }
 
 function render(fit) {
-  const cats = checked('cat'), jp = checked('jp').length, word = $('word').value.trim().toLowerCase();
+  const cats = checked('cat'), jp = checked('jp').length, tags = checked('tag'), word = $('word').value.trim().toLowerCase();
   const picked = GROUPS.map(g => [g, checked(g.key)]).filter(([, v]) => v.length);
-  const pass = (p, skip) => (!cats.length || cats.includes(p.cat)) && (!jp || p.japan)
+  const pass = (p, skip) => (!cats.length || cats.includes(p.cat)) && (!jp || p.japan) && tags.every(t => p[t])
     && picked.every(([g, v]) => g.key === skip || g.of(p).some(x => v.includes(x)))
     && (!word || [p.name, p.kana, p.cat, p.genre, p.pick, p.note, p.award].join(' ').toLowerCase().includes(word));
   hit = places.filter(p => pass(p));
@@ -252,7 +255,7 @@ $('dlgX').onclick = $('show').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 $('reset').onclick = () => { $('word').value = ''; leave(); build(); render(true); };
 
-fetch('places.json?v=409554a3').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+fetch('places.json?v=b77aca18').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   places = d; build(); render();
   $('credits').innerHTML = places.filter(p => p.img).map(p => `<li>${esc(p.name)}：${credit(p)}</li>`).join('');
   startMap().catch(e => { console.warn(e); say('地図を表示できませんでした。一覧はそのまま使えます。'); });
