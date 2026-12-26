@@ -20,7 +20,9 @@ const EMOJI = {
   '寺院・教会': '🙏', '宮殿・史跡・橋': '👑', '博物館・美術館': '🏛️', '市場・夜市': '🏮', '街歩き・展望': '🚶', '自然・公園・海': '🌳', '動物・水族館': '🐘', '遊園地・プール': '🎡', 'ショー・体験': '🎭',
   '百貨店・モール・市場': '🏬', '服・靴・小物': '👗', '雑貨・家具': '🛋️', '食品・日用品': '🛒', '本・アニメ': '📚', '中古品': '♻️',
   // 観光・買い物の細かい種類（kind）
-  '寺院': '🙏', '公園': '🌳', '水族館': '🐟', '温泉': '♨️', 'テーマパーク': '🎡', '街歩き': '🚶', '美術館': '🖼️', '邸宅': '🏰', '宮殿': '👑', 'ワイナリー': '🍇', 'ウォーターパーク': '🌊', 'ビーチ': '🏖️', '国立公園': '🏞️', '洞窟': '🔦', '島': '🏝️', '動物園': '🦛', 'ショー': '🎭', '山': '⛰️', '動物保護施設': '🐘', '橋': '🌉', '巨木': '🌲', '滝': '💦', '墓地': '🪦', '博物館': '🏛️', '史跡': '🧱', 'ダム': '🚰', '牧場': '🐑', '陶芸工房': '🏺', '教会': '⛪', 'モスク': '🕌', '文化施設': '🎎', 'アニメ・玩具': '🧸', '古着': '👕', 'リサイクルショップ': '♻️', 'ファッション': '👗', 'バッグ': '👜', '腕時計': '⌚', 'スポーツ用品': '👟', '眼鏡': '👓', '書店': '📚', 'カラオケ': '🎤', '百貨店': '🏬', '食品': '🛒', 'ディスカウントストア': '🛍️', 'ドラッグストア': '💊', '生活雑貨': '✏️', 'コンビニ': '🏪', '家具・インテリア': '🛋️', '展望台': '🗼', 'サイクリング': '🚴', 'ムエタイ': '🥊', 'ホテル': '🏨'
+  '寺院': '🙏', '公園': '🌳', '水族館': '🐟', '温泉': '♨️', 'テーマパーク': '🎡', '街歩き': '🚶', '美術館': '🖼️', '邸宅': '🏰', '宮殿': '👑', 'ワイナリー': '🍇', 'ウォーターパーク': '🌊', 'ビーチ': '🏖️', '国立公園': '🏞️', '洞窟': '🔦', '島': '🏝️', '動物園': '🦛', 'ショー': '🎭', '山': '⛰️', '動物保護施設': '🐘', '橋': '🌉', '巨木': '🌲', '滝': '💦', '墓地': '🪦', '博物館': '🏛️', '史跡': '🧱', 'ダム': '🚰', '牧場': '🐑', '陶芸工房': '🏺', '教会': '⛪', 'モスク': '🕌', '文化施設': '🎎', 'アニメ・玩具': '🧸', '古着': '👕', 'リサイクルショップ': '♻️', 'ファッション': '👗', 'バッグ': '👜', '腕時計': '⌚', 'スポーツ用品': '👟', '眼鏡': '👓', '書店': '📚', 'カラオケ': '🎤', '百貨店': '🏬', '食品': '🛒', 'ディスカウントストア': '🛍️', 'ドラッグストア': '💊', '生活雑貨': '✏️', 'コンビニ': '🏪', '家具・インテリア': '🛋️', '展望台': '🗼', 'サイクリング': '🚴', 'ムエタイ': '🥊', 'ホテル': '🏨',
+  // 絞り込みの特徴
+  '辛さ控えめ': '🙂', 'MRT チャトゥチャック〜ラプラオ沿線': '🚇', '日本語対応': '💬', '要確認': '❓'
 };
 // 一覧と地図の印には、いちばん細かい種類を出す
 const fine = p => p.sub || p.kind || p.genre;
@@ -30,18 +32,26 @@ const label = p => SHORT[`${p.genre}/${p.sub}`] || fine(p);
 const PRICES = ['200未満', '200〜600', '600〜2,000', '2,000以上'];
 const emoji = v => EMOJI[v] ? `<i class="e" aria-hidden="true">${EMOJI[v]}</i>` : '';
 const baht = v => `<b class="b" aria-hidden="true">${'฿'.repeat(PRICES.indexOf(v) + 1)}<i>${'฿'.repeat(3 - PRICES.indexOf(v))}</i></b>`;
-// 絞り込みの項目。同じ項目の中は「どれか」、項目どうしは「すべて」に合うものを出す
+// 上の1段目のボタン。選ぶ理由で分ける。いくつか押すと、どれかに当てはまる場所を全部出す
+const WHY = [
+  ['日本にもある店', '<i class="hi" aria-hidden="true"></i>', p => p.japan],
+  ['ビブグルマン', '😋', p => p.awards.includes('ビブグルマン')],
+  ['ミシュラン星', '⭐', p => p.awards.includes('ミシュラン')],
+  ['Wongnai 受賞', '🏆', p => p.awards.includes('Wongnai')],
+  ['有名店', '👍', p => p.famous && p.cat === '飲食'],
+  ['現地の日本料理', '🏮', p => p.genre === '日本料理' && !p.japan],
+  ['観光', 2, p => p.cat === '観光'],
+  ['買い物', 1, p => p.cat === '買い物'],
+];
+// 2段目のボタン。1段目で選んだ中（選んでいなければ全部）を、料理の種類で絞る
+const FOODS = ['日本料理', 'タイ料理', '中華', '韓国料理', '洋食', 'インド・中東・ベトナム', 'カフェ・甘味', 'バー'];
+// 絞り込み画面の項目。項目の中は「どれか」（all があれば「すべて」）、項目どうしは「すべて」に合うものを出す
 const GROUPS = [
-  // subs があるものは、大分類を選ぶと小分類が開く。小分類を選ばなければ、大分類の全部を出す
-  { key: 'food', title: '飲食のジャンル', of: p => p.cat === '飲食' ? [p.genre] : [], subs: p => p.sub, order: ['日本料理', 'タイ料理', '中華', '韓国料理', '洋食', 'インド・中東・ベトナム', 'カフェ・甘味', 'バー'] },
   { key: 'price', title: '価格（1人あたり・バーツ）', of: p => p.price ? [p.price] : [], order: PRICES },
-  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.famous ? ['有名店'] : []), ...(p.check ? ['要確認'] : []), ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '有名店', '日本語対応', '要確認'] },
+  { key: 'mark', title: '特徴（選んだ全部に合うもの）', all: true, of: p => [...(p.mild ? ['辛さ控えめ'] : []), ...(p.line ? ['MRT チャトゥチャック〜ラプラオ沿線'] : []), ...(p.jp ? ['日本語対応'] : []), ...(p.check ? ['要確認'] : []), ...(p.cat === 'ホテル' ? ['ホテル'] : [])], order: ['辛さ控えめ', 'MRT チャトゥチャック〜ラプラオ沿線', '日本語対応', '要確認', 'ホテル'] },
   { key: 'area', title: 'エリア', of: p => [p.area], order: ['市内', '近郊', '遠出'], init: ['市内'] },
   { key: 'sight', title: '観光の種類', of: p => p.cat === '観光' ? [p.genre] : [], order: ['寺院・教会', '宮殿・史跡・橋', '博物館・美術館', '市場・夜市', '街歩き・展望', '自然・公園・海', '動物・水族館', '遊園地・プール', 'ショー・体験'] },
-  { key: 'shop', title: '買い物の種類', of: p => p.cat === '買い物' ? [p.genre] : [], order: ['百貨店・モール・市場', '服・靴・小物', '雑貨・家具', '食品・日用品', '本・アニメ', '中古品'] },
 ];
-// 上のボタンで選ぶ印。両方を選ぶと、両方に合う店を出す
-const TAGS = [['line', '🚇', 'MRT チャトゥチャック〜ラプラオ沿線'], ['mild', '🙂', '辛さ控えめ']];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`;
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -103,7 +113,7 @@ $('tab').onclick = () => panel(!shown);
 panel(false);
 
 /* ---- 地図 ---- */
-const pad = () => wide.matches ? { top: $('top').offsetHeight + 60, right: 90, bottom: 50, left: shown ? 460 : 90 } : { top: 175, right: 50, bottom: snaps()[Math.min(level, 1)] + 30, left: 44 };
+const pad = () => wide.matches ? { top: $('top').offsetHeight + 60, right: 90, bottom: 50, left: shown ? 460 : 90 } : { top: $('top').offsetHeight + 53, right: 50, bottom: snaps()[Math.min(level, 1)] + 30, left: 44 };
 // easeTo の padding は地図に残り、次の fitBounds に足されるため、中心のずらし幅で渡す
 const shift = () => { const p = pad(); return [(p.left - p.right) / 2, (p.top - p.bottom) / 2]; };
 const move = o => calm ? { ...o, duration: 0 } : { duration: 500, ...o };
@@ -228,13 +238,6 @@ const info = p => [
 ].filter(Boolean).map(([i, t]) => `<li><span aria-hidden="true">${i}</span>${esc(t)}</li>`).join('');
 const credit = p => `${link(p.img.url, p.img.by)}、${link(p.img.licUrl, p.img.lic)}（切り抜き・縮小）`;
 
-// 大分類の下に出す小分類。値は「大分類/小分類」にして、同じ名前（焼肉など）を区別する
-function subBox(g, v) {
-  const n = new Map();
-  places.filter(p => g.of(p).includes(v) && g.subs(p)).forEach(p => n.set(g.subs(p), (n.get(g.subs(p)) || 0) + 1));
-  if (!n.size) return '';
-  return `<div class="subs" role="group" aria-label="${esc(v)}の中の種類" data-of="${esc(v)}" hidden>${[...n].sort((a, b) => /その他/.test(a[0]) - /その他/.test(b[0]) || b[1] - a[1]).map(([k, c]) => `<label><input type="checkbox" name="${g.key}Sub" value="${esc(v + '/' + k)}">${emoji(k)}${esc(k)}<small>${c}</small></label>`).join('')}</div>`;
-}
 const near = (a, b) => km(here, a) - km(here, b);
 // 並び順。価格が分からない場所は、安い順でも高い順でも最後に置く。同じ価格帯の中は、起点があれば近い順
 let order = '';
@@ -246,39 +249,45 @@ function sortHit() {
 }
 
 function build() {
-  const cat = i => `<label class="chip c${i}"><input type="checkbox" name="cat" value="${CATS[i]}">${svg(ICONS[i])}${CATS[i]}</label>`;
-  const tag = k => { const [, i, t] = TAGS.find(x => x[0] === k); return `<label class="chip"><input type="checkbox" name="tag" value="${k}"><i class="e" aria-hidden="true">${i}</i>${t}</label>`; };
+  const chip = (name, v, icon, c = '') => `<label class="chip ${c}"><input type="checkbox" name="${name}" value="${esc(v)}">${icon}${esc(v)}`;
   $('chips').innerHTML = `<button class="chip" id="filter" type="button">${svg('M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z')}<span></span></button>`
-    + cat(0)
-    + `<label class="chip jp"><input type="checkbox" name="jp" value="日本にもある"><i aria-hidden="true"></i>日本にもある</label>`
-    + tag('mild') + cat(1) + cat(2) + cat(3) + tag('line');
+    + WHY.map(([v, i]) => (typeof i === 'number' ? chip('why', v, svg(ICONS[i]), 'c' + i) : chip('why', v, i[0] === '<' ? i : `<i class="e" aria-hidden="true">${i}</i>`)) + '</label>').join('');
+  $('kinds').innerHTML = FOODS.map(v => chip('food', v, emoji(v)) + '<small></small></label>').join('');
   $('groups').innerHTML = GROUPS.map(g => {
     const n = new Map();
     places.forEach(p => g.of(p).forEach(v => n.set(v, (n.get(v) || 0) + 1)));
     const vals = [...new Set([...g.order, ...n.keys()])].filter(v => n.has(v));
-    return vals.length ? `<fieldset><legend>${g.title}</legend><div class="opts">${vals.map(v => `<label><input type="checkbox" name="${g.key}" value="${esc(v)}"${g.init?.includes(v) ? ' checked' : ''}>${g.key === 'price' ? baht(v) : emoji(v)}${esc(v)}<small>${n.get(v)}</small></label>${g.subs ? subBox(g, v) : ''}`).join('')}</div></fieldset>` : '';
+    return vals.length ? `<fieldset><legend>${g.title}</legend><div class="opts">${vals.map(v => `<label><input type="checkbox" name="${g.key}" value="${esc(v)}"${g.init?.includes(v) ? ' checked' : ''}>${g.key === 'price' ? baht(v) : emoji(v)}${esc(v)}<small>${n.get(v)}</small></label>`).join('')}</div></fieldset>` : '';
   }).join('');
   $('filter').onclick = () => { $('dlg').showModal(); $('groups').scrollTop = 0; $('dlgT').focus(); };
 }
 
 function render(fit) {
-  const cats = checked('cat'), jp = checked('jp').length, tags = checked('tag'), word = $('word').value.trim().toLowerCase();
-  // 選んでいない大分類の小分類は閉じて、印も外す
-  document.querySelectorAll('.subs').forEach(e => {
-    e.hidden = !checked('food').includes(e.dataset.of);
-    if (e.hidden) e.querySelectorAll('input').forEach(i => { i.checked = false; });
-  });
-  const subs = checked('foodSub');
-  const subOk = (g, p) => !g.subs || !subs.some(s => s.startsWith(p.genre + '/')) || subs.includes(p.genre + '/' + p.sub);
-  const picked = GROUPS.map(g => [g, checked(g.key)]).filter(([, v]) => v.length);
-  const pass = (p, skip) => (!cats.length || cats.includes(p.cat)) && (!jp || p.japan) && tags.every(t => p[t])
-    && picked.every(([g, v]) => g.key === skip || g.of(p).some(x => v.includes(x)) && subOk(g, p))
+  const why = WHY.filter(([v]) => checked('why').includes(v)), foods = checked('food'), sights = checked('sight'), word = $('word').value.trim().toLowerCase();
+  const picked = GROUPS.filter(g => g.key !== 'sight').map(g => [g, checked(g.key)]).filter(([, v]) => v.length);
+  const base = (p, skip) => (!why.length || why.some(([, , f]) => f(p)))
+    && picked.every(([g, v]) => g.key === skip || (g.all ? v.every(x => g.of(p).includes(x)) : g.of(p).some(x => v.includes(x))))
     && (!word || [p.name, p.kana, p.cat, p.genre, p.sub, p.kind, p.pick, p.note, p.award].join(' ').toLowerCase().includes(word));
+  // 料理の種類は飲食だけ、観光の種類は観光だけを絞る。種類を選んでいない側は、1段目でそのボタンを押しているときだけ残す
+  const kindOk = p => {
+    if (!foods.length && !sights.length) return true;
+    const v = { '飲食': foods, '観光': sights }[p.cat] || [];
+    return v.length ? v.includes(p.genre) : why.some(([w]) => w === p.cat) || (p.cat === '飲食' && why.some(([w]) => w !== '観光' && w !== '買い物'));
+  };
+  const pass = (p, skip) => base(p, skip) && kindOk(p);
   hit = places.filter(p => pass(p));
   const out = places.filter(p => pass(p, 'area')).length - hit.length;
+  // 2段目には、いま選んでいる中での件数を出す。0件の種類は、選んでいるもの以外は隠す
+  const n = new Map();
+  places.forEach(p => { if (p.cat === '飲食' && base(p)) n.set(p.genre, (n.get(p.genre) || 0) + 1); });
+  document.querySelectorAll('#kinds .chip').forEach(e => {
+    const i = e.querySelector('input'), c = n.get(i.value) || 0;
+    e.hidden = !c && !i.checked; e.querySelector('small').textContent = c;
+  });
+  $('kinds').hidden = !n.size && !foods.length;
   sortHit();
   // 最初から付いている条件（市内）は数えない
-  const used = GROUPS.reduce((n, g) => { const v = checked(g.key); return n + (g.init ? +(v.join() !== g.init.join()) : v.length); }, subs.length);
+  const used = GROUPS.reduce((n, g) => { const v = checked(g.key); return n + (g.init ? +(v.join() !== g.init.join()) : v.length); }, 0);
   $('filter').querySelector('span').textContent = '絞り込み' + (used ? ` ${used}` : '');
   $('filter').classList.toggle('on', used > 0);
   $('show').textContent = `${hit.length}か所を表示`;
@@ -286,7 +295,7 @@ function render(fit) {
   tabText();
   const first = order === 'cheap' || order === 'dear' ? hit.findIndex(p => !p.price) : -1;
   $('list').innerHTML = hit.map((p, i) => `${i === first ? `<li class="sep">価格不明 ${hit.length - first}か所</li>` : ''}<li${p.img ? '' : ' class="bare"'}><div><button type="button">${esc(p.name)}</button>
-<p class="facts">${facts(p)}</p>${p.pick ? `<p class="pick">${esc(p.pick)}</p>` : ''}${badge(p)}</div>
+<p class="facts">${facts(p)}</p>${p.pick ? `<p class="pick">${esc(p.pick)}</p>` : ''}${p.japan || p.award ? `<div class="marks">${p.japan ? '<span class="award home"><span><i class="hi" aria-hidden="true"></i>日本にもある</span></span>' : ''}${badge(p)}</div>` : ''}</div>
 ${p.img ? `<div class="ph"><img src="${esc(p.img.f)}?v=${esc(p.img.v)}" alt="${esc(p.img.cap)}" loading="lazy">${p.img.tag ? `<small>${esc(p.img.tag)}</small>` : ''}</div>` : ''}</li>`).join('') || '<li class="none">合う場所がありません。条件を減らしてください。</li>';
   $('list').querySelectorAll('button').forEach((b, i) => { b.onclick = () => open(hit[i]); });
   if (selected) close(false);
@@ -346,7 +355,7 @@ $('order').onchange = () => {
   render(false);
 };
 
-$('chips').onchange = $('groups').onchange = () => render(true);
+$('chips').onchange = $('kinds').onchange = $('groups').onchange = () => render(true);
 $('groups').onsubmit = e => e.preventDefault();
 $('word').oninput = () => render(false);
 $('word').onkeydown = e => { if (e.key === 'Enter') { e.target.blur(); panel(true); render(true); } };
