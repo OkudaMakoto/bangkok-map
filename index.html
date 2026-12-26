@@ -8,7 +8,7 @@
 <title>バンコクマップ</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23B5301C'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css" integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd" crossorigin="anonymous">
-<link rel="stylesheet" href="style.css?v=efe81fb6">
+<link rel="stylesheet" href="style.css?v=a1f2bfe0">
 </head>
 <body>
 <h1 class="sr">バンコクマップ</h1>
@@ -18,7 +18,7 @@
     <input id="word" type="search" placeholder="バンコクの店・料理・場所を検索" aria-label="店・料理・場所を検索"></div>
   <div id="chips" role="group" aria-label="分類"></div>
 </div>
-<button id="near" type="button" aria-label="現在地から近い順に並べる" title="現在地から近い順"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg></button>
+<button id="near" type="button" title="現在地から近い順に並べる"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg><span>近くを探す</span></button>
 <p id="msg" role="status" hidden></p>
 <button id="tab" type="button" aria-controls="sheet"><i aria-hidden="true"></i><span></span></button>
 <main id="sheet">
@@ -33,11 +33,11 @@
   </div>
 </main>
 <dialog id="dlg" aria-labelledby="dlgT">
-  <header><h2 id="dlgT">絞り込み</h2><button id="dlgX" type="button" aria-label="閉じる">×</button></header>
+  <header><h2 id="dlgT" tabindex="-1">絞り込み</h2><button id="dlgX" type="button" aria-label="閉じる">×</button></header>
   <form id="groups"></form>
   <div class="foot"><button id="reset" type="button">条件を戻す</button><button id="show" type="button"></button></div>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js" integrity="sha384-GfxBM9x46BaAFxtCq39Fxir8fNZ4VDnwgfi6Kzi5/F1tAFsm0amuuV8kd+Pxzuf/" crossorigin="anonymous"></script>
-<script src="app.js?v=4298c590"></script>
+<script src="app.js?v=b23ee89d"></script>
 </body>
 </html>

@@ -32,11 +32,11 @@ const emoji = v => EMOJI[v] ? `<i class="e" aria-hidden="true">${EMOJI[v]}</i>` 
 const baht = v => `<b class="b" aria-hidden="true">${'฿'.repeat(PRICES.indexOf(v) + 1)}<i>${'฿'.repeat(3 - PRICES.indexOf(v))}</i></b>`;
 // 絞り込みの項目。同じ項目の中は「どれか」、項目どうしは「すべて」に合うものを出す
 const GROUPS = [
-  { key: 'area', title: 'エリア', of: p => [p.area], order: ['市内', '近郊', '遠出'], init: ['市内'] },
-  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.famous ? ['有名店'] : []), ...(p.check ? ['要確認'] : []), ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '有名店', '日本語対応', '要確認'] },
-  { key: 'price', title: '価格（1人あたり・バーツ）', of: p => p.price ? [p.price] : [], order: PRICES },
   // subs があるものは、大分類を選ぶと小分類が開く。小分類を選ばなければ、大分類の全部を出す
   { key: 'food', title: '飲食のジャンル', of: p => p.cat === '飲食' ? [p.genre] : [], subs: p => p.sub, order: ['日本料理', 'タイ料理', '中華', '韓国料理', '洋食', 'インド・中東・ベトナム', 'カフェ・甘味', 'バー'] },
+  { key: 'price', title: '価格（1人あたり・バーツ）', of: p => p.price ? [p.price] : [], order: PRICES },
+  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.famous ? ['有名店'] : []), ...(p.check ? ['要確認'] : []), ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '有名店', '日本語対応', '要確認'] },
+  { key: 'area', title: 'エリア', of: p => [p.area], order: ['市内', '近郊', '遠出'], init: ['市内'] },
   { key: 'sight', title: '観光の種類', of: p => p.cat === '観光' ? [p.genre] : [], order: ['寺院・教会', '宮殿・史跡・橋', '博物館・美術館', '市場・夜市', '街歩き・展望', '自然・公園・海', '動物・水族館', '遊園地・プール', 'ショー・体験'] },
   { key: 'shop', title: '買い物の種類', of: p => p.cat === '買い物' ? [p.genre] : [], order: ['百貨店・モール・市場', '服・靴・小物', '雑貨・家具', '食品・日用品', '本・アニメ', '中古品'] },
 ];
@@ -96,18 +96,27 @@ function panel(on) {
   shown = on;
   document.body.classList.toggle('shut', !on);
   $('tab').setAttribute('aria-expanded', on);
-  $('tab').setAttribute('aria-label', on ? '一覧を閉じる' : '一覧を開く');
-  $('tab').querySelector('span').textContent = on ? '閉じる' : '一覧';
+  tabText();
 }
+function tabText() { $('tab').querySelector('span').textContent = shown ? '閉じる' : `一覧を開く ${hit.length}か所`; }
 $('tab').onclick = () => panel(!shown);
 panel(false);
 
 /* ---- 地図 ---- */
-const pad = () => wide.matches ? { top: 120, right: 90, bottom: 50, left: shown ? 460 : 90 } : { top: 175, right: 50, bottom: snaps()[Math.min(level, 1)] + 30, left: 44 };
+const pad = () => wide.matches ? { top: $('top').offsetHeight + 60, right: 90, bottom: 50, left: shown ? 460 : 90 } : { top: 175, right: 50, bottom: snaps()[Math.min(level, 1)] + 30, left: 44 };
 // easeTo の padding は地図に残り、次の fitBounds に足されるため、中心のずらし幅で渡す
 const shift = () => { const p = pad(); return [(p.left - p.right) / 2, (p.top - p.bottom) / 2]; };
 const move = o => calm ? { ...o, duration: 0 } : { duration: 500, ...o };
 
+// 通常の印。種類の絵を丸の中に描き、丸の中心を店の位置に合わせる
+function dotImage(color, mark) {
+  const c = document.createElement('canvas'); c.width = c.height = 68;
+  const g = c.getContext('2d');
+  for (const [r, f] of [[33, '#fff'], [29, color], [23, '#fff']]) { g.beginPath(); g.arc(34, 34, r, 0, Math.PI * 2); g.fillStyle = f; g.fill(); }
+  g.font = '31px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(mark, 34, 37);
+  return g.getImageData(0, 0, 68, 68);
+}
+// 選んだ店の印。しずく形にして、ほかの印と見分ける
 function pinImage(color, mark) {
   const c = document.createElement('canvas'); c.width = 80; c.height = 96;
   const g = c.getContext('2d');
@@ -118,12 +127,20 @@ function pinImage(color, mark) {
   return g.getImageData(0, 0, 80, 96);
 }
 const pinId = p => CATS.indexOf(p.cat) + fine(p);
-const geo = l => ({ type: 'FeatureCollection', features: l.map(p => ({ type: 'Feature', properties: { i: places.indexOf(p), c: pinId(p), name: p.name }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })) });
+const geo = l => ({ type: 'FeatureCollection', features: l.map((p, n) => ({ type: 'Feature', properties: { i: places.indexOf(p), n, c: pinId(p), k: COLORS[CATS.indexOf(p.cat)], name: p.name }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })) });
 
 async function startMap() {
   const style = await fetch('https://tiles.openfreemap.org/styles/liberty').then(r => r.json());
   // 地名は日本語、英語、現地名の順にあるものを使う。立体の建物と細かい施設名は外して見やすくする
   style.layers = style.layers.filter(l => l.type !== 'fill-extrusion' && !['poi_r20', 'poi_r7'].includes(l.id));
+  // 店の印が先に目に入るよう、道路と地面の色を薄くする
+  const ROAD = [[/motorway.*casing/, '#dcc17a'], [/motorway/, '#f5dfa3'], [/(link|secondary_tertiary|trunk_primary)_casing/, '#c5cad0'], [/casing/, '#dde1e5'], [/link|secondary_tertiary|trunk_primary/, '#ffffff']];
+  style.layers.forEach(l => {
+    if (l.type === 'background') l.paint['background-color'] = '#f2f3f5';
+    if (l.id === 'landuse_residential') l.paint['fill-color'] = '#eceef1';
+    const c = l.type === 'line' && l['source-layer'] === 'transportation' && ROAD.find(([r]) => r.test(l.id));
+    if (c) l.paint['line-color'] = c[1];
+  });
   // 交通の印は駅だけ残し、バス停は出さない
   const stop = style.layers.find(l => l.id === 'poi_transit');
   if (stop) stop.filter = ['all', stop.filter, ['==', ['get', 'class'], 'rail']];
@@ -138,22 +155,33 @@ async function startMap() {
   // 背景地図の素材にない施設の絵（料金所など）は、透明な画像で補う。施設の名前はそのまま出る
   map.on('styleimagemissing', e => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
   map.on('load', () => {
-    places.forEach(p => { if (!map.hasImage(pinId(p))) map.addImage(pinId(p), pinImage(COLORS[CATS.indexOf(p.cat)], EMOJI[fine(p)] || EMOJI[p.genre] || '📍'), { pixelRatio: 2 }); });
-    map.addSource('p', { type: 'geojson', data: geo([]), cluster: true, clusterRadius: 34, clusterMaxZoom: 14 });
+    places.forEach(p => {
+      if (map.hasImage(pinId(p))) return;
+      const a = [COLORS[CATS.indexOf(p.cat)], EMOJI[fine(p)] || EMOJI[p.genre] || '📍'];
+      map.addImage(pinId(p), dotImage(...a), { pixelRatio: 2 });
+      map.addImage('big' + pinId(p), pinImage(...a), { pixelRatio: 2 });
+    });
+    map.addSource('p', { type: 'geojson', data: geo([]), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
     map.addSource('sel', { type: 'geojson', data: geo([]) });
-    map.addLayer({ id: 'group', type: 'circle', source: 'p', filter: ['has', 'point_count'], paint: { 'circle-color': '#1f2328', 'circle-radius': ['step', ['get', 'point_count'], 17, 10, 21, 50, 26], 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
-    map.addLayer({ id: 'num', type: 'symbol', source: 'p', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
-    const text = { 'icon-image': ['get', 'c'], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor': ['left', 'right'], 'text-radial-offset': 1.5, 'text-justify': 'auto', 'text-max-width': 9, 'text-optional': true };
-    const paint = { 'text-color': '#1f2328', 'text-halo-color': '#fff', 'text-halo-width': 2, 'text-translate': [0, -22] };
+    // 混み合って印を出せない店も、小さな点で場所を示す
+    map.addLayer({ id: 'dot', type: 'circle', source: 'p', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['get', 'k'], 'circle-radius': 5, 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+    const text = { 'icon-image': ['get', 'c'], 'icon-padding': 2, 'symbol-sort-key': ['get', 'n'], 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.4, 'text-justify': 'auto', 'text-max-width': 8, 'text-optional': true };
+    const paint = { 'text-color': '#1f2328', 'text-halo-color': '#fff', 'text-halo-width': 2 };
     map.addLayer({ id: 'pin', type: 'symbol', source: 'p', filter: ['!', ['has', 'point_count']], layout: text, paint });
-    map.addLayer({ id: 'big', type: 'symbol', source: 'sel', layout: { ...text, 'icon-size': 1.45, 'text-size': 15, 'text-radial-offset': 2, 'text-allow-overlap': true }, paint });
+    // 上の層から先に場所を取るため、まとまりの丸を店の印より上に置き、店名が丸を避けるようにする
+    map.addLayer({ id: 'group', type: 'circle', source: 'p', filter: ['has', 'point_count'], paint: { 'circle-color': '#1f2328', 'circle-radius': ['step', ['get', 'point_count'], 15, 10, 18, 50, 22], 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+    map.addLayer({ id: 'num', type: 'symbol', source: 'p', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-padding': 12 }, paint: { 'text-color': '#fff' } });
+    map.addLayer({ id: 'big', type: 'symbol', source: 'sel', layout: { ...text, 'icon-image': ['concat', 'big', ['get', 'c']], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-size': 1.45, 'text-variable-anchor': ['left', 'right'], 'text-size': 15, 'text-radial-offset': 2, 'text-allow-overlap': true }, paint: { ...paint, 'text-translate': [0, -30] } });
     map.on('click', e => {
-      const f = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['big', 'pin', 'group'] })[0];
+      // 押した所に印があればそれを、なければ前後16pxでいちばん近い点を開く
+      const far = f => { const q = map.project(f.geometry.coordinates); return Math.hypot(q.x - e.point.x, q.y - e.point.y); };
+      const f = map.queryRenderedFeatures(e.point, { layers: ['big', 'pin', 'group'] })[0]
+        || map.queryRenderedFeatures([[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]], { layers: ['pin', 'dot', 'group'] }).sort((a, b) => far(a) - far(b))[0];
       if (!f) return;
       if (f.layer.id === 'group') map.getSource('p').getClusterExpansionZoom(f.properties.cluster_id).then(z => map.easeTo(move({ center: f.geometry.coordinates, zoom: z + .3, offset: shift() })));
       else open(places[f.properties.i]);
     });
-    for (const l of ['pin', 'group']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
+    for (const l of ['pin', 'dot', 'group']) { map.on('mouseenter', l, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', l, () => map.getCanvas().style.cursor = ''); }
     ready = true; draw(true, 0);
   });
   // 長押し（スマホ）と右クリック（パソコン）で、その場所を起点にする
@@ -188,14 +216,15 @@ const badge = (p, full) => {
   return `<span class="award" title="${esc(p.award)}"><span class="sr">${esc(p.award)}</span><span aria-hidden="true">${n ? `<b class="st">${'★'.repeat(n)}</b>${full ? esc(p.award) : 'ミシュラン'}` : svg(CUP) + esc(full ? p.award : p.awards[0])}</span></span>`;
 };
 const facts = p => [
-  p.check && '<span>❓ 要確認</span>',
-  `<span class="kind">${emoji(fine(p))}${esc(label(p))}</span>`,
+  here && `<span class="far">${svg(WALK)}${dist(km(here, p))}</span>`,
+  `<span class="kind">${emoji(fine(p))}<span>${esc(label(p))}</span></span>`,
   p.price && `<span title="${esc(price(p))}">${baht(p.price)}<span class="sr">${esc(price(p))}</span></span>`,
-  here ? `<span>${svg(WALK)}${dist(km(here, p))}</span>` : p.area !== '市内' && `<span>${svg(PIN)}${esc(p.area)}</span>`,
+  !here && p.area !== '市内' && `<span>${svg(PIN)}${esc(p.area)}</span>`,
+  p.check && '<span>❓ 要確認</span>',
 ].filter(Boolean).join('');
-const tiles = p => [
-  [emoji(p.genre), p.genre], fine(p) !== p.genre && [emoji(fine(p)), fine(p)], p.price && [baht(p.price), p.price], [svg(PIN), p.area], here && [svg(WALK), dist(km(here, p))],
-  p.japan && ['<i class="hi"></i>', '日本にもある'], p.jp && ['<b>あ</b>', '日本語対応'], p.check && ['❓', '要確認'], p.famous && ['👍', '有名店'], p.mild && ['🙂', '辛さ控えめ'],
+const info = p => [
+  [emoji(fine(p)), label(p)], p.price && [baht(p.price), price(p)], here && [svg(WALK), dist(km(here, p))], [svg(PIN), p.area],
+  p.japan && ['<i class="hi"></i>', '日本にもある'], p.jp && ['<b>あ</b>', '日本語対応'], p.famous && ['👍', '有名店'], p.mild && ['🙂', '辛さ控えめ'], p.check && ['❓', '要確認'],
 ].filter(Boolean).map(([i, t]) => `<li><span aria-hidden="true">${i}</span>${esc(t)}</li>`).join('');
 const credit = p => `${link(p.img.url, p.img.by)}、${link(p.img.licUrl, p.img.lic)}（切り抜き・縮小）`;
 
@@ -217,17 +246,19 @@ function sortHit() {
 }
 
 function build() {
+  const cat = i => `<label class="chip c${i}"><input type="checkbox" name="cat" value="${CATS[i]}">${svg(ICONS[i])}${CATS[i]}</label>`;
+  const tag = k => { const [, i, t] = TAGS.find(x => x[0] === k); return `<label class="chip"><input type="checkbox" name="tag" value="${k}"><i class="e" aria-hidden="true">${i}</i>${t}</label>`; };
   $('chips').innerHTML = `<button class="chip" id="filter" type="button">${svg('M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z')}<span></span></button>`
+    + cat(0)
     + `<label class="chip jp"><input type="checkbox" name="jp" value="日本にもある"><i aria-hidden="true"></i>日本にもある</label>`
-    + TAGS.map(([k, i, t]) => `<label class="chip"><input type="checkbox" name="tag" value="${k}"><i class="e" aria-hidden="true">${i}</i>${t}</label>`).join('')
-    + CATS.map((c, i) => `<label class="chip c${i}"><input type="checkbox" name="cat" value="${c}">${svg(ICONS[i])}${c}</label>`).join('');
+    + tag('mild') + cat(1) + cat(2) + cat(3) + tag('line');
   $('groups').innerHTML = GROUPS.map(g => {
     const n = new Map();
     places.forEach(p => g.of(p).forEach(v => n.set(v, (n.get(v) || 0) + 1)));
     const vals = [...new Set([...g.order, ...n.keys()])].filter(v => n.has(v));
     return vals.length ? `<fieldset><legend>${g.title}</legend><div class="opts">${vals.map(v => `<label><input type="checkbox" name="${g.key}" value="${esc(v)}"${g.init?.includes(v) ? ' checked' : ''}>${g.key === 'price' ? baht(v) : emoji(v)}${esc(v)}<small>${n.get(v)}</small></label>${g.subs ? subBox(g, v) : ''}`).join('')}</div></fieldset>` : '';
   }).join('');
-  $('filter').onclick = () => $('dlg').showModal();
+  $('filter').onclick = () => { $('dlg').showModal(); $('groups').scrollTop = 0; $('dlgT').focus(); };
 }
 
 function render(fit) {
@@ -246,15 +277,17 @@ function render(fit) {
   hit = places.filter(p => pass(p));
   const out = places.filter(p => pass(p, 'area')).length - hit.length;
   sortHit();
-  const used = picked.reduce((n, [, v]) => n + v.length, subs.length);
+  // 最初から付いている条件（市内）は数えない
+  const used = GROUPS.reduce((n, g) => { const v = checked(g.key); return n + (g.init ? +(v.join() !== g.init.join()) : v.length); }, subs.length);
   $('filter').querySelector('span').textContent = '絞り込み' + (used ? ` ${used}` : '');
   $('filter').classList.toggle('on', used > 0);
   $('show').textContent = `${hit.length}か所を表示`;
-  $('count').innerHTML = `${hit.length}か所${{ near: '・近い順', cheap: '・安い順', dear: '・高い順' }[order] || ''}${out ? `<small>選んだエリアの外に、ほか${out}か所</small>` : ''}`;
+  $('count').innerHTML = `${hit.length}か所${out ? `<small>選んだエリアの外に、ほか${out}か所</small>` : ''}`;
+  tabText();
   const first = order === 'cheap' || order === 'dear' ? hit.findIndex(p => !p.price) : -1;
-  $('list').innerHTML = hit.map((p, i) => `${i === first ? `<li class="sep">価格不明 ${hit.length - first}か所</li>` : ''}<li><div><button type="button">${esc(p.name)}</button>
-${p.pick ? `<p class="pick">${esc(p.pick)}</p>` : ''}<p class="facts">${facts(p)}</p>${badge(p)}</div>
-${p.img ? `<div class="ph"><img src="${esc(p.img.f)}?v=${esc(p.img.v)}" alt="${esc(p.img.cap)}" loading="lazy">${p.img.tag ? `<small>${esc(p.img.tag)}</small>` : ''}</div>` : `<div class="ph no c${CATS.indexOf(p.cat)}">${emoji(fine(p))}</div>`}</li>`).join('') || '<li class="none">合う場所がありません。条件を減らしてください。</li>';
+  $('list').innerHTML = hit.map((p, i) => `${i === first ? `<li class="sep">価格不明 ${hit.length - first}か所</li>` : ''}<li${p.img ? '' : ' class="bare"'}><div><button type="button">${esc(p.name)}</button>
+<p class="facts">${facts(p)}</p>${p.pick ? `<p class="pick">${esc(p.pick)}</p>` : ''}${badge(p)}</div>
+${p.img ? `<div class="ph"><img src="${esc(p.img.f)}?v=${esc(p.img.v)}" alt="${esc(p.img.cap)}" loading="lazy">${p.img.tag ? `<small>${esc(p.img.tag)}</small>` : ''}</div>` : ''}</li>`).join('') || '<li class="none">合う場所がありません。条件を減らしてください。</li>';
   $('list').querySelectorAll('button').forEach((b, i) => { b.onclick = () => open(hit[i]); });
   if (selected) close(false);
   draw(fit);
@@ -265,11 +298,12 @@ function open(p) {
   if (!selected) scroll = $('body').scrollTop;
   selected = p;
   const dir = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.q), g = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q);
-  $('detail').innerHTML = `<div id="hero"${p.img ? '' : ` class="no c${CATS.indexOf(p.cat)}"`}>${p.img ? `<img src="${esc(p.img.f)}?v=${esc(p.img.v)}" alt=""><p>${esc(p.img.cap)}</p>` : emoji(fine(p)) + (p.photo ? link(p.photo, '料理の写真を見る') : '')}<button id="back" type="button">← 一覧</button></div>
-<div class="txt"><h2 tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc(p.kana)}</p>${p.pick ? `<p class="pick">${esc(p.pick)}</p>` : ''}${badge(p, true)}
-<ul class="tiles">${tiles(p)}</ul>
-<p class="acts">${link(g, 'Google マップで見る')}${link(dir, '経路')}</p>
+  $('detail').innerHTML = `<div id="hero"${p.img ? '' : ' class="bare"'}>${p.img ? `<img src="${esc(p.img.f)}?v=${esc(p.img.v)}" alt=""><p>${esc(p.img.cap)}</p>` : ''}<button id="back" type="button">← 一覧</button></div>
+<div class="txt"><h2 tabindex="-1">${esc(p.name)}</h2>${p.pick ? `<p class="pick">${esc(p.pick)}</p>` : ''}
+<p class="acts">${link(g, 'Google マップで見る')}${link(dir, '経路')}${!p.img && p.photo ? link(p.photo, '写真を見る') : ''}</p>
+<ul class="info">${info(p)}</ul>${badge(p, true)}
 <p class="note">${esc(p.note)}${p.approx ? '。印の位置はおおよそ' : ''}</p>
+<p class="meta">${esc(p.kana)}</p>
 <p class="credit">${p.src ? `情報：${link(p.src, p.srcName)}` : ''}${p.src && p.img ? '<br>' : ''}${p.img ? `写真：${credit(p)}` : ''}</p></div>`;
   $('back').onclick = () => close(true);
   $('listView').hidden = true; $('detail').hidden = false; $('body').scrollTop = 0;
