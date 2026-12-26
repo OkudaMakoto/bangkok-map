@@ -17,7 +17,7 @@ const baht = v => `<b class="b" aria-hidden="true">${'฿'.repeat(PRICES.indexOf
 // 絞り込みの項目。同じ項目の中は「どれか」、項目どうしは「すべて」に合うものを出す
 const GROUPS = [
   { key: 'area', title: 'エリア', of: p => [p.area], order: ['市内', '近郊', '遠出'], init: ['市内'] },
-  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.famous ? ['有名店'] : []), ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '有名店', '日本語対応'] },
+  { key: 'awards', title: '選出・特徴', of: p => [...p.awards, ...(p.famous ? ['有名店'] : []), ...(p.check ? ['要確認'] : []), ...(p.jp ? ['日本語対応'] : [])], order: ['ミシュラン', 'ビブグルマン', 'Wongnai', '有名店', '日本語対応', '要確認'] },
   { key: 'price', title: '価格（1人あたり・バーツ）', of: p => p.price ? [p.price] : [], order: PRICES },
   { key: 'food', title: '飲食のジャンル', of: p => p.cat === '飲食' ? [p.genre] : [], order: ['タイ料理', '麺', '中華', '寿司・和食', '焼肉・鍋', '洋食', 'インド・その他', 'カフェ・甘味', '屋台・食堂', 'バー'] },
   { key: 'sight', title: '観光・買い物の種類', of: p => ['観光', '買い物'].includes(p.cat) ? [p.genre] : [], order: [] },
@@ -158,13 +158,14 @@ const badge = (p, full) => {
   return `<span class="award" title="${esc(p.award)}"><span class="sr">${esc(p.award)}</span><span aria-hidden="true">${n ? `<b class="st">${'★'.repeat(n)}</b>${full ? esc(p.award) : 'ミシュラン'}` : svg(CUP) + esc(full ? p.award : p.awards[0])}</span></span>`;
 };
 const facts = p => [
+  p.check && '<span>❓ 要確認</span>',
   `<span>${emoji(p.genre)}${esc(p.genre)}</span>`,
   p.price && `<span title="${esc(price(p))}">${baht(p.price)}<span class="sr">${esc(price(p))}</span></span>`,
   here ? `<span>${svg(WALK)}${dist(km(here, p))}</span>` : p.area !== '市内' && `<span>${svg(PIN)}${esc(p.area)}</span>`,
 ].filter(Boolean).join('');
 const tiles = p => [
   [emoji(p.genre), p.genre], p.price && [baht(p.price), p.price], [svg(PIN), p.area], here && [svg(WALK), dist(km(here, p))],
-  p.japan && ['<i class="hi"></i>', '日本にもある'], p.jp && ['<b>あ</b>', '日本語対応'], p.famous && ['👍', '有名店'], p.mild && ['🙂', '辛さ控えめ'],
+  p.japan && ['<i class="hi"></i>', '日本にもある'], p.jp && ['<b>あ</b>', '日本語対応'], p.check && ['❓', '要確認'], p.famous && ['👍', '有名店'], p.mild && ['🙂', '辛さ控えめ'],
 ].filter(Boolean).map(([i, t]) => `<li><span aria-hidden="true">${i}</span>${esc(t)}</li>`).join('');
 const credit = p => `${link(p.img.url, p.img.by)}、${link(p.img.licUrl, p.img.lic)}（切り抜き・縮小）`;
 
@@ -255,7 +256,7 @@ $('dlgX').onclick = $('show').onclick = () => $('dlg').close();
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 $('reset').onclick = () => { $('word').value = ''; leave(); build(); render(true); };
 
-fetch('places.json?v=faf6233d').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+fetch('places.json?v=8b7051fa').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   places = d; build(); render();
   $('credits').innerHTML = places.filter(p => p.img).map(p => `<li>${esc(p.name)}：${credit(p)}</li>`).join('');
   startMap().catch(e => { console.warn(e); say('地図を表示できませんでした。一覧はそのまま使えます。'); });
